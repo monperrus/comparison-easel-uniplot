@@ -8,16 +8,18 @@ import json
 from collections.abc import Callable
 from datetime import date
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 from uniplot import histogram_to_string, plot_to_string, sparkline_to_string
 
-from _easel_layout import easel_like
 from _terminal_image import save_image
 
 ROOT = Path(__file__).parent
-# Share of its slot that a column fills.
-COLUMN_FILL = 0.92
+WIDTH = 150
+GRIDLINE_COLOR = (110, 110, 115)
+# Width of a column, in days of its month.
+COLUMN_DAYS = 24
 
 
 def read_columns(name: str) -> dict[str, list[str]]:
@@ -35,106 +37,109 @@ def read_series(name: str) -> tuple[list[date], dict[str, list[float]]]:
     return days, {column: [float(value) for value in columns[column]] for column in others}
 
 
-def day_name(day: date) -> str:
-    """Return a date such as Dec 7."""
-    return f"{day:%b} {day.day}"
-
-
-def line_chart(name: str, *, height: int, y_as_log: bool = False) -> str:
-    """Draw one series over days."""
+def line_chart(name: str, *, height: int, gridlines: list[float], **options: Any) -> str:
+    """Draw every series of a data file over time."""
     days, series = read_series(name)
-    xs = np.array(days, dtype="datetime64[D]")
-    names = [day_name(day) for day in days]
-    title = name.replace("-", " ")
-    return easel_like(title, xs, series, names, height=height, y_as_log=y_as_log)
-
-
-def three_series() -> str:
-    """Draw three series over months."""
-    days, series = read_series("three-series")
-    xs = np.array(days, dtype="datetime64[D]")
-    names = [f"{day:%b}" for day in days]
-    return easel_like("three series", xs, series, names, height=9, unit="ms")
+    text: str = plot_to_string(
+        xs=[np.array(days, dtype="datetime64[D]")] * len(series),
+        ys=list(series.values()),
+        legend_labels=list(series),
+        title=name.replace("-", " "),
+        width=WIDTH,
+        height=height,
+        lines=True,
+        color=["blue", "yellow", "green"],
+        character_set="braille",
+        x_gridlines=[],
+        y_gridlines=gridlines,
+        y_gridlines_color=[GRIDLINE_COLOR],
+        **options,
+    )
+    return text
 
 
 def columns() -> str:
     """Draw one column per month, as a filled outline: uniplot has no columns."""
     days, series = read_series("columns")
-    names = [f"{day:%b}" for day in days]
-    xs: list[float] = []
+    xs: list[np.datetime64] = []
     outline: list[float] = []
-    for slot, value in enumerate(series["revenue"]):
-        xs += [slot, slot, slot + COLUMN_FILL, slot + COLUMN_FILL]
+    for day, value in zip(days, series["revenue"], strict=True):
+        start = np.datetime64(day, "h")
+        end = start + np.timedelta64(COLUMN_DAYS * 24, "h")
+        xs += [start, start, end, end]
         outline += [0, value, value, 0]
-
-    def x_axis(width: int) -> str:
-        labels = [" "] * (width + 4)
-        for slot, name in enumerate(names):
-            start = int((slot + COLUMN_FILL / 2) / len(names) * width)
-            labels[start : start + 3] = name
-        return " " + "".join(labels)
-
-    return easel_like(
-        "columns",
-        xs,
-        series,
-        names,
+    text: str = plot_to_string(
+        xs=np.array(xs),
+        ys=outline,
+        legend_labels=["revenue"],
+        title="columns",
+        width=WIDTH,
         height=8,
-        total_width=160,
-        outline=outline,
-        x_axis=x_axis,
-        fill=[0],
-        x_min=0,
-        x_max=len(names) - 0.05,
+        lines=True,
+        fill=0,
+        color=["blue"],
+        character_set="braille",
+        x_gridlines=[],
+        y_gridlines=[50],
+        y_gridlines_color=[GRIDLINE_COLOR],
         y_min=0,
     )
+    return text
 
 
 def sparklines() -> str:
     """Draw one sparkline per service, all on one scale."""
     _, series = read_series("sparklines")
     lines = [
-        f"{name:<6}" + sparkline_to_string(series[name], width=60, y_min=0, y_max=50)
+        sparkline_to_string(series[name], width=60, y_min=0, y_max=50)
         for name in ("queue", "api", "web", "db", "cache")
     ]
     return "\n".join(lines)
 
 
 def scatter() -> str:
-    """Draw weight by height, in the layout of uniplot."""
+    """Draw weight by height."""
     data = {name: [float(x) for x in values] for name, values in read_columns("scatter").items()}
     text: str = plot_to_string(
         xs=data["height"],
         ys=data["weight"],
         title="scatter: weight (kg) by height (cm)",
-        width=150,
+        width=WIDTH,
         height=10,
-        color=True,
+        color=["blue"],
         character_set="braille",
         x_gridlines=[],
-        y_gridlines=[],
+        y_gridlines=[60, 80],
+        y_gridlines_color=[GRIDLINE_COLOR],
     )
     return text
 
 
 def histogram() -> str:
-    """Draw the histogram of 2,000 random values, in the layout of uniplot."""
+    """Draw the histogram of 2,000 random values."""
     return histogram_to_string(
         np.random.default_rng(1).normal(100, 15, 2000),
         bins=30,
         title="histogram, 2,000 values",
-        width=150,
+        width=WIDTH,
         height=10,
-        color=True,
+        color=["blue"],
         character_set="braille",
+        x_gridlines=[],
+        y_gridlines=[100, 200],
+        y_gridlines_color=[GRIDLINE_COLOR],
     )
 
 
 UNIPLOT_CHARTS: dict[str, Callable[[], str]] = {
-    "line": lambda: line_chart("line", height=11),
-    "three-series": three_series,
-    "dense": lambda: line_chart("dense", height=9),
-    "log-scale": lambda: line_chart("log-scale", height=11, y_as_log=True),
+    "line": lambda: line_chart("line", height=11, gridlines=[150, 200]),
+    "three-series": lambda: line_chart(
+        "three-series", height=9, gridlines=[100, 200, 300], y_unit=" ms"
+    ),
+    "dense": lambda: line_chart("dense", height=9, gridlines=[100, 150]),
+    "log-scale": lambda: line_chart(
+        "log-scale", height=11, gridlines=[100, 1_000, 10_000], y_as_log=True
+    ),
     "columns": columns,
     "sparklines": sparklines,
     "scatter": scatter,

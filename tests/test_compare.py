@@ -7,35 +7,24 @@ from pathlib import Path
 import pytest
 from PIL import Image
 
-from _easel_layout import slice_columns
 from _terminal_image import BACKGROUND, Cell, parse_line, save_image, strip_colors
 from compare import ROOT, UNIPLOT_CHARTS, read_series
 
-
-@pytest.mark.parametrize("name", ["line", "three-series", "dense", "log-scale", "columns"])
-def test_same_height_as_easel(name: str) -> None:
-    capture = (ROOT / "captures" / f"{name}.ansi").read_text().rstrip("\n")
-    assert len(UNIPLOT_CHARTS[name]().split("\n")) == len(capture.split("\n"))
+TIME_CHARTS = ["line", "three-series", "dense", "log-scale", "columns"]
 
 
-@pytest.mark.parametrize("name", ["line", "three-series", "dense", "log-scale", "columns"])
-def test_both_show_the_maximum_of_the_data(name: str) -> None:
+@pytest.mark.parametrize("name", TIME_CHARTS)
+def test_captures_show_the_maximum_of_the_data(name: str) -> None:
     capture = strip_colors((ROOT / "captures" / f"{name}.ansi").read_text())
-    chart = strip_colors(UNIPLOT_CHARTS[name]())
     for values in read_series(name)[1].values():
-        maximum = f"{max(values):,.0f}"
-        assert maximum in capture
-        assert maximum in chart
+        assert f"{max(values):,.0f}" in capture
 
 
-def test_y_axis_is_on_the_left() -> None:
-    rows = strip_colors(UNIPLOT_CHARTS["line"]()).split("\n")[2:-2]
-    assert all(row[4] in "│┤" for row in rows)
-    assert not any(row.rstrip().endswith(("0", "│")) for row in rows)
-
-
-def test_slice_columns_ignores_color_codes() -> None:
-    assert strip_colors(slice_columns("ab\x1b[34mcd\x1b[0mef", 1, 5)) == "bcde"
+@pytest.mark.parametrize("name", TIME_CHARTS)
+def test_uniplot_charts_name_every_series(name: str) -> None:
+    legend = strip_colors(UNIPLOT_CHARTS[name]()).split("\n")[-1]
+    for series in read_series(name)[1]:
+        assert series in legend
 
 
 def test_parse_line_follows_colors() -> None:
