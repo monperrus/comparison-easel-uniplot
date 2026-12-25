@@ -24,7 +24,7 @@ Click an image to enlarge it. All data is made up.
 <tr><td><a href="images/easel-log-scale.png"><img src="images/easel-log-scale.png" alt="easel: log-scale"></a></td><td><a href="images/uniplot-log-scale.png"><img src="images/uniplot-log-scale.png" alt="uniplot: log-scale"></a></td></tr>
 <tr><td colspan="2"><b>Columns</b><br>easel draws columns directly. uniplot has none: here each one is a filled line that follows the outline of the column.</td></tr>
 <tr><td><a href="images/easel-columns.png"><img src="images/easel-columns.png" alt="easel: columns"></a></td><td><a href="images/uniplot-columns.png"><img src="images/uniplot-columns.png" alt="uniplot: columns"></a></td></tr>
-<tr><td colspan="2"><b>Horizontal bars</b><br>easel only. uniplot 0.25.0 has no bar chart by category.</td></tr>
+<tr><td colspan="2"><b>Horizontal bars</b><br>easel only. uniplot 0.25.0 has no bar chart by category. One is proposed in <a href="https://github.com/olavolav/uniplot/pull/57">uniplot#57</a>.</td></tr>
 <tr><td><a href="images/easel-bars.png"><img src="images/easel-bars.png" alt="easel: bars"></a></td><td>Not available</td></tr>
 <tr><td colspan="2"><b>Parts of a whole</b><br>easel only.</td></tr>
 <tr><td><a href="images/easel-share.png"><img src="images/easel-share.png" alt="easel: share"></a></td><td>Not available</td></tr>
